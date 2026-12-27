@@ -1,0 +1,37 @@
+name: PR.SOCIAL Worker (Safe Mode)
+
+on:
+  workflow_dispatch:
+    inputs:
+      dry_run:
+        description: "Mode aman (true = cek DB & API saja, false = siap mode lanjut)"
+        required: true
+        default: "true"
+  schedule:
+    - cron: "0 1 * * *"
+
+permissions:
+  contents: read
+
+jobs:
+  run-worker:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Checkout repo
+        uses: actions/checkout@v4
+
+      - name: Setup Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install dependencies
+        run: pip install -r requirements.txt
+
+      - name: Run PR.SOCIAL Worker
+        env:
+          NEON_DATABASE_URL: ${{ secrets.NEON_DATABASE_URL }}
+          PR_SOCIAL_API_TOKEN: ${{ secrets.PR_SOCIAL_API_TOKEN }}
+          DRY_RUN: ${{ inputs.dry_run || 'true' }}
+        run: python worker.py
